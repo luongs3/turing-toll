@@ -63,7 +63,7 @@ app.post('/gate/answer', (req, res) => {
 });
 app.get('/api/premium', turingToll({ pubkey: keypair.publicKey }), (req, res) => res.json({ message: 'The robot bar is open. Your first synthetic espresso is on the house.', caller: req.turingToll.sub, tier: req.turingToll.tier }));
 app.get('/verify/:token', (req, res) => { const result = verify(req.params.token, keypair.publicKey); res.json({ valid: result.valid, expired: !!result.expired, tier: result.payload?.tier || null, sub: result.payload?.sub || null }); });
-app.get('/events', (req, res) => { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' }); res.write(': connected\n\n'); events.add(res); req.on('close', () => events.delete(res)); });
+app.get('/events', (req, res) => { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' }); res.write(': connected\n\n'); try { const tail = fs.readFileSync(logPath, 'utf8').trim().split('\n').slice(-40); for (const line of tail) if (line) res.write(`data: ${line}\n\n`); } catch (_) {} events.add(res); req.on('close', () => events.delete(res)); });
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 if (require.main === module) app.listen(process.env.PORT || 8794, () => console.log(`Turing Toll listening on ${process.env.PORT || 8794}`));
